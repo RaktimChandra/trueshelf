@@ -295,13 +295,73 @@
   }
 
   function detail(s) {
-    const d = h(`<div class="detail"><div class="dtabs"><button data-t="rooms">Rooms & offers</button><button data-t="same">Why this is one hotel</button><button data-t="rank">Why rank #${s.rank}</button></div><div class="dbody"></div></div>`);
+    const d = h(`<div class="detail"><div class="dtabs"><button data-t="rooms">Rooms & offers</button><button data-t="content">Content & photos</button><button data-t="same">Why this is one hotel</button><button data-t="rank">Why rank #${s.rank}</button></div><div class="dbody"></div></div>`);
     d.querySelectorAll(".dtabs button").forEach((b) => { if (b.dataset.t === state.dtab) b.classList.add("on"); b.onclick = () => { state.dtab = b.dataset.t; render(); }; });
     const body = d.querySelector(".dbody");
     if (state.dtab === "rooms") body.appendChild(roomsView(s));
     if (state.dtab === "same") body.appendChild(sameView(s));
     if (state.dtab === "rank") body.appendChild(rankView(s));
+    if (state.dtab === "content") body.appendChild(contentView(s));
     return d;
+  }
+
+  // ------------------------------------------------------------ CONTENT & PHOTOS (golden record)
+  const CAT = { exterior: "Exterior", room: "Room", bathroom: "Bathroom", lobby: "Lobby", pool: "Pool", restaurant: "Restaurant", gym: "Gym", spa: "Spa", view: "View" };
+  const AMEN = { wifi: "Free Wi-Fi", ac: "Air conditioning", front_desk_24h: "24-hour front desk", non_smoking: "Non-smoking rooms", restaurant: "Restaurant", bar: "Bar", room_service: "Room service", breakfast: "Breakfast available", parking: "Parking", pool: "Swimming pool", gym: "Gym", spa: "Spa", airport_shuttle: "Airport shuttle", family_rooms: "Family rooms", laundry: "Laundry", business_centre: "Business centre", kids_club: "Kids' club", pet_friendly: "Pets allowed", accessible: "Accessible rooms", ev_charging: "EV charging", rooftop: "Rooftop", beach_access: "Beach access" };
+  let galleryState = typeof window !== "undefined" && window.TS_GALLERY ? "ready" : "none";
+  function ensureGallery() {
+    if (galleryState !== "none" || typeof document === "undefined") return;
+    galleryState = "loading";
+    const sc = document.createElement("script");
+    sc.src = "gallery.js";
+    sc.onload = () => { galleryState = "ready"; if (state.dtab === "content") render(); };
+    sc.onerror = () => { galleryState = "failed"; };
+    document.head.appendChild(sc);
+  }
+  const supChip = (c) => `<span class="chip sup" style="border-color:${SUPCOL[c]}55;color:${SUPCOL[c]}" title="${esc(supName(c))}">${c}</span>`;
+  function contentView(s) {
+    const C = s.content, gs = C.gallery;
+    ensureGallery();
+    const G = (window.TS_GALLERY || {})[s.id];
+    const thumb = (p) => G && G.best[p.ref] ? `<img src="${G.best[p.ref]}" alt="${esc(CAT[p.cat] || "Photo")}" width="160" height="120" loading="lazy">`
+      : `<div class="ph-empty">${galleryState === "loading" ? "loading…" : esc(CAT[p.cat] || "Photo")}<small>${p.w}×${p.h}</small></div>`;
+    const w = h(`<div class="cv"></div>`);
+    w.appendChild(h(`<div class="cv-stats"><b>${gs.supplier_images}</b> images from ${s.suppliers.length} supplier${s.suppliers.length > 1 ? "s" : ""} → <b>${gs.unique}</b> distinct photos shown
+      ${gs.supplier_images - gs.unique - gs.placeholders - gs.foreign > 0 ? `<span class="chip">${gs.supplier_images - gs.unique - gs.placeholders - gs.foreign} duplicate copies merged</span>` : ""}
+      ${gs.watermarked_avoided ? `<span class="chip good">${gs.watermarked_avoided} watermarked copies replaced by clean ones</span>` : ""}
+      ${gs.placeholders ? `<span class="chip warn">${gs.placeholders} “no image” tiles dropped</span>` : ""}
+      ${gs.foreign ? `<span class="chip bad">${gs.foreign} photo${gs.foreign > 1 ? "s" : ""} belong to another hotel</span>` : ""}
+      <span class="note">Completeness ${pct(C.completeness, 0)} vs ${pct(C.avg_single, 0)} for an average supplier record</span></div>`));
+    const gal = h(`<div class="gal">${C.photos.slice(0, 12).map((p, i) => `<figure class="${i === 0 ? "hero" : ""}">${thumb(p)}<figcaption>${i === 0 ? "<b>Hero</b> · " : ""}${esc(CAT[p.cat] || "Untagged")} · best copy from ${p.sup}${p.n > 1 ? ` · ${p.n} copies (${p.by.join(", ")})` : ""}${p.wm ? ' · <span style="color:var(--bad)">watermarked, no clean copy</span>' : ""}</figcaption></figure>`).join("")}</div>`);
+    w.appendChild(gal);
+    if (C.photos.length > 12) w.appendChild(h(`<div class="note">+ ${C.photos.length - 12} more photos</div>`));
+    if (G) {
+      const kept = new Set(C.photos.map((p) => p.ref)), drop = new Set(C.no_image), foreign = new Set(C.foreign.map((f) => f.ref));
+      const btn = h(`<button class="btn ghost" style="margin:10px 0">${state.showRaw ? "Hide" : "Show"} what the suppliers sent (${G.raw.length} images)</button>`);
+      btn.onclick = () => { state.showRaw = !state.showRaw; render(); };
+      w.appendChild(btn);
+      if (state.showRaw) {
+        const bySup = {};
+        G.raw.forEach((r) => (bySup[r.sup] = bySup[r.sup] || []).push(r));
+        w.appendChild(h(`<div class="raw-gal">${Object.entries(bySup).map(([sup, rs]) => `<div class="raw-row"><div class="raw-sup">${supChip(sup)}<small>${rs[0].w}×${rs[0].h}px</small></div><div class="raw-imgs">${rs.map((r) => {
+          const st = kept.has(r.ref) ? ["chosen", "used"] : drop.has(r.ref) ? ["no image", "drop"] : foreign.has(r.ref) ? ["other hotel", "drop"] : ["duplicate", "dup"];
+          return `<figure class="${st[1]}"><img src="${r.src}" width="64" height="48" alt=""><figcaption>${esc(r.tag || "no tag")}<br><b>${st[0]}</b></figcaption></figure>`;
+        }).join("")}</div></div>`).join("")}</div>`));
+      }
+    } else if (galleryState === "ready" || galleryState === "failed") {
+      w.appendChild(h(`<div class="note" style="margin:8px 0">Supplier image thumbnails are bundled for the top ${10} hotels of each city in this demo; for this hotel the gallery above is described from its fingerprints.</div>`));
+    }
+    const am = C.amenities;
+    w.appendChild(h(`<div class="two" style="margin-top:14px"><div><h4 class="cv-h">Amenities <span class="note">(${am.length} confirmed by supplier agreement)</span></h4>
+      <div class="chips">${am.map((a) => `<span class="chip ${a.st === "verified" ? "good" : ""}" title="${a.st === "verified" ? "verified" : "likely"} · P=${a.p} · listed by ${a.src.join(", ")}">${esc(AMEN[a.k] || a.k)}${a.st === "likely" ? " ?" : ""} <small>${a.src.length}</small></span>`).join("")}</div>
+      ${C.rejected.length ? `<div class="note" style="margin-top:8px"><b>Not shown:</b> ${C.rejected.map((r) => `${esc(AMEN[r.k] || r.k)} (only ${r.src.join(", ")} claim${r.src.length > 1 ? "" : "s"} it, P=${r.p})`).join("; ")}.</div>` : ""}
+      ${C.other_terms.length ? `<div class="note" style="margin-top:6px">Other services listed: ${C.other_terms.map(esc).join(", ")}</div>` : ""}
+      <div class="note" style="margin-top:8px">Each supplier's reliability for amenity claims is learned from how often the others agree with it (truth discovery). Small number = how many suppliers list it; “?” = likely but not yet confirmed.</div></div>
+      <div><h4 class="cv-h">Description <span class="note">from ${C.description.sup}${C.description.cleaned ? ", cleaned (HTML / capitals)" : ""}</span></h4><p class="cv-desc">${esc(C.description.text)}</p>
+      <details><summary class="note">Why this one? ${C.description.alts.length} supplier versions compared</summary><table class="t" style="margin-top:6px"><tbody>${C.description.alts.map((d) => `<tr><td>${supChip(d.sup)}</td><td class="raw" style="max-width:340px">${esc(d.raw)}</td><td class="r mono">${d.score.toFixed(2)}</td><td>${d.contradictions.length ? `<span class="chip bad">claims ${d.contradictions.map((k) => esc(AMEN[k] || k)).join(", ")}</span>` : ""}</td></tr>`).join("")}</tbody></table></details>
+      <h4 class="cv-h" style="margin-top:14px">Contact fields</h4><table class="t"><tbody>${Object.entries(C.fields).map(([k, [v, sup]]) => `<tr><td>${k}</td><td class="raw">${esc(v ?? "—")}</td><td>${sup ? supChip(sup) : ""}</td></tr>`).join("")}</tbody></table>
+      <div class="note">Phone and postcode by agreement across suppliers; address from the record most consistent with the others.</div></div></div>`));
+    return w;
   }
 
   function roomsView(s) {
@@ -371,14 +431,57 @@
   }
 
   // ------------------------------------------------------------ SIGHTSEEING
+  function ssVariant(at) {
+    const L = D.sightseeing.labels, bits = [];
+    if (at.access !== "general") bits.push(L[at.access]);
+    if (at.transfer !== "none") bits.push(L[at.transfer]);
+    if (at.meal !== "none") bits.push(L[at.meal]);
+    if (at.guide !== "none") bits.push(L[at.guide]);
+    if (at.private) bits.push("Private");
+    return bits.length ? bits.join(" · ") : "Entry only";
+  }
   function renderSS(app) {
+    app.innerHTML = "";
+    if (!state.ssView) state.ssView = "ranked";
+    const head = h(`<div class="headrow"><div><h1>Sightseeing in ${esc(D.cities[state.city])}</h1><p>Same attraction ≠ same product. Identical products are merged across suppliers; real differences stay visible; the list is ranked the way the hotel shelf is.</p></div>
+      <div class="seg"><button data-s="ranked" class="${state.ssView === "ranked" ? "on" : ""}">Ranked for agents</button><button data-s="matrix" class="${state.ssView === "matrix" ? "on" : ""}">By attraction</button></div></div>`);
+    head.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { state.ssView = b.dataset.s; render(); }));
+    app.appendChild(head);
+    if (state.ssView === "matrix") return renderSSMatrix(app);
+    const R = D.sightseeing.ranked[state.city], ev = D.evidence.sightseeing_ranking.cities[state.city];
+    const col = { value: "#2c6e9b", quality: "#8a6db0", margin: "#c7892b", trust: "#2f8f6f" };
+    const cmp = (k, lbl, better) => `<tr><td>${lbl}</td><td class="r mono"><b>${ev.ours[k]}</b></td><td class="r mono">${ev.raw_price_sorted[k]}</td><td class="r mono">${ev.merged_price_sorted[k]}</td><td class="note">${better}</td></tr>`;
+    app.appendChild(h(`<div class="panel" style="padding:14px;margin-bottom:14px;overflow:auto"><b>The first screen of 10 an agent sees</b>
+      <table class="t" style="margin-top:6px"><thead><tr><th></th><th class="r">TrueShelf</th><th class="r">Raw list, cheapest first</th><th class="r">Merged, cheapest first</th><th></th></tr></thead><tbody>
+      ${cmp("distinct_attractions", "Different attractions", "higher is better: the agent sees the city, not five copies of one ticket")}
+      ${cmp("same_product_twice", "Same product listed twice", "lower is better")}
+      ${cmp("non_refundable", "Non-refundable products", "")}
+      ${cmp("expected_failures_per_100", "Expected failed bookings per 100", "scored with each supplier's hidden true failure rate")}</tbody></table></div>`));
+    const t = h(`<div class="panel" style="overflow:auto"><table class="t"><thead><tr><th>#</th><th>Experience</th><th>Best offer</th><th class="r">Duration</th><th class="r">Pays</th><th class="r">Like-for-like</th><th>Why here</th></tr></thead><tbody></tbody></table></div>`);
+    const tb = t.querySelector("tbody");
+    R.slice(0, 25).forEach((e) => {
+      const rel = D.sightseeing.reliability[e.best.supplier + "|" + state.city] || {};
+      const tot = Object.values(e.parts).reduce((a, b) => a + b, 0) || 1;
+      const lc = e.best.l4l.parts;
+      const cheaper = e.cheapest.product_id !== e.best.product_id && e.cheapest.l4l.l4l > e.best.l4l.l4l
+        ? `<div class="trap">${e.cheapest.supplier} sells it ${inr(e.best.price_inr - e.cheapest.price_inr)} cheaper, but it is ${inr(e.cheapest.l4l.l4l - e.best.l4l.l4l)} dearer like-for-like</div>` : "";
+      tb.appendChild(h(`<tr><td class="mono">${e.rank}</td><td><b>${esc(e.name)}</b><div class="note">${esc(ssVariant(e.atoms))} · ${e.atoms.cancel_24h ? '<span class="chip good">24h free cancel</span>' : '<span class="chip bad">Non-refundable</span>'}</div></td>
+        <td>${supChip(e.best.supplier)} <span class="grade ${rel.grade || "B"}" style="width:18px;height:18px;line-height:18px;font-size:10.5px" title="${rel.bookings || 0} bookings; ${pct(rel.p_any_failure || 0)} fail${rel.thin_evidence ? " (thin evidence: shrunk to city average)" : ""}">${rel.grade || "?"}</span><div class="raw" style="max-width:300px">${esc(e.best.title)}</div>${e.n_offers > 1 ? `<div class="note">${e.n_offers} supplier offers for this exact product</div>` : ""}${cheaper}</td>
+        <td class="r mono">${e.best.duration_h ?? "—"}h${e.best.duration_filled ? '<div class="note" title="This supplier sends no duration; taken from the other suppliers selling the identical product">filled</div>' : ""}</td>
+        <td class="r mono">${inr(e.best.price_inr)}</td>
+        <td class="r mono" title="price ${inr(lc.price)} − inclusions ${inr(-lc.inclusions)} + non-refundable risk ${inr(lc.nonref_risk)} + supplier failure risk ${inr(lc.failure_risk)}"><b>${inr(e.best.l4l.l4l)}</b>${lc.inclusions ? `<div class="note">−${inr(-lc.inclusions).slice(1)} inclusions</div>` : ""}</td>
+        <td style="min-width:130px"><span class="stack" style="display:inline-flex;width:110px">${Object.entries(e.parts).map(([k, v]) => `<i style="width:${(100 * v / tot).toFixed(1)}%;background:${col[k]}"></i>`).join("")}</span><div class="note">score ${e.score.toFixed(3)}</div></td></tr>`));
+    });
+    app.appendChild(t);
+    app.appendChild(h(`<div class="note" style="margin-top:10px">Like-for-like = price − what transfers, meals and guides are worth + expected cost if non-refundable + expected cost of the supplier failing on the day (from TBO's own sightseeing booking outcomes, shrunk towards the city average when evidence is thin). Ranking: value vs the attraction's typical cost, attraction demand, TBO margin × success chance, supplier trust; a diversity rule keeps the first screen from showing one attraction five times. Hover a like-for-like price for its parts.</div>`));
+  }
+
+  function renderSSMatrix(app) {
     const A = D.sightseeing.attractions;
     const ids = Object.keys(A).filter((k) => A[k].city === state.city);
     if (!state.ssAttr || !ids.includes(state.ssAttr)) state.ssAttr = ids[0];
     const a = A[state.ssAttr];
     const L = D.sightseeing.labels;
-    app.innerHTML = "";
-    app.appendChild(h(`<div class="headrow"><div><h1>Sightseeing in ${esc(D.cities[state.city])}</h1><p>Same attraction ≠ same product. Offers with identical inclusions are merged; real differences stay visible.</p></div></div>`));
     const g = h(`<div class="grid-hotels"></div>`);
     g.appendChild(h(`<aside class="panel rail"><div class="sec"><h4>Attractions</h4>${ids.map((k) => `<button class="tab" style="display:block;width:100%;text-align:left;color:var(--ink);${k === state.ssAttr ? "background:#efe9de" : ""}" data-a="${k}">${esc(A[k].name)}<div class="note">${A[k].n_products} supplier products → ${A[k].variants.length} distinct</div></button>`).join("")}</div></aside>`));
     const m = h(`<section class="panel" style="padding:14px"></section>`);
@@ -472,6 +575,30 @@
       <div class="kpi"><div class="v">${E.sightseeing.variant_pairs.f1.toFixed(3)}</div><div class="l">Sightseeing product matching F1</div><div class="d">attraction resolved correctly for ${pct(E.sightseeing.attraction_accuracy, 0)}</div></div></div>`));
     app.appendChild(h(`<div class="panel" style="overflow:auto"><table class="t"><thead><tr><th>City (held out)</th><th class="r">Supplier records</th><th class="r">Hotels (truth)</th><th class="r">Listings produced</th><th class="r">Blocking recall</th><th class="r">Auto F1</th><th class="r">Auto precision</th><th class="r">Auto recall</th><th class="r">Exact hotels</th><th class="r">Sent to review</th><th class="r">F1 after review</th><th class="r">Rule baseline F1</th></tr></thead><tbody>
       ${C.map((c) => { const e = E[c]; return `<tr><td>${D.cities[c]}</td><td class="r mono">${e.listings.raw_records}</td><td class="r mono">${e.listings.true_hotels}</td><td class="r mono">${e.listings.predicted_listings}</td><td class="r mono">${pct(e.blocking_recall, 1)}</td><td class="r mono"><b>${e.auto.f1.toFixed(4)}</b></td><td class="r mono">${e.auto.precision.toFixed(4)}</td><td class="r mono">${e.auto.recall.toFixed(4)}</td><td class="r mono">${pct(e.auto_exact, 1)}</td><td class="r mono">${e.review_pairs}</td><td class="r mono">${e.with_review.f1.toFixed(4)}</td><td class="r mono">${e.baseline.f1.toFixed(4)}</td></tr>`; }).join("")}</tbody></table></div>`));
+    const CE = E.content, SR = E.sightseeing_ranking, gn = CE.gallery_naive, go = CE.gallery_ours;
+    const avgCity = (f) => C.reduce((a, c) => a + f(SR.cities[c]), 0) / C.length;
+    app.appendChild(h(`<h2 class="ev-h">Content & images (golden record per hotel)</h2>`));
+    app.appendChild(h(`<div class="kpis">
+      <div class="kpi"><div class="v">${CE.photo_dedupe.f1.toFixed(3)}</div><div class="l">Photo de-duplication F1 across suppliers, held-out city</div><div class="d">precision ${CE.photo_dedupe.precision.toFixed(4)} · recall ${CE.photo_dedupe.recall.toFixed(4)}</div></div>
+      <div class="kpi"><div class="v">${gn.images} → ${go.images}</div><div class="l">Images an agent scrolls per hotel</div><div class="d" style="color:var(--good)">duplicates ${gn.duplicates} → ${go.duplicates}; real photos kept ${pct(go.true_photo_coverage, 1)}</div></div>
+      <div class="kpi"><div class="v">${CE.amenities.truth_discovery.f1.toFixed(3)}</div><div class="l">Amenity accuracy (F1) with truth discovery</div><div class="d">union of suppliers ${CE.amenities.union.f1.toFixed(3)} · best single supplier ${CE.amenities.best_single.f1.toFixed(3)}</div></div>
+      <div class="kpi"><div class="v">${pct(CE.completeness.golden_record, 0)}</div><div class="l">Content completeness, golden record</div><div class="d">vs ${pct(CE.completeness.average_supplier, 0)} average supplier record, ${pct(CE.completeness.best_single_supplier, 0)} best one</div></div></div>`));
+    app.appendChild(h(`<div class="panel" style="overflow:auto"><table class="t"><thead><tr><th>Per hotel, averaged over ${CE.listings} hotels</th><th class="r">Every supplier image shown</th><th class="r">TrueShelf gallery</th></tr></thead><tbody>
+      <tr><td>Images</td><td class="r mono">${gn.images}</td><td class="r mono"><b>${go.images}</b></td></tr>
+      <tr><td>Duplicate copies of one photo</td><td class="r mono">${gn.duplicates}</td><td class="r mono"><b>${go.duplicates}</b></td></tr>
+      <tr><td>Watermarked images</td><td class="r mono">${gn.watermarked}</td><td class="r mono"><b>${go.watermarked}</b> <span class="note">(only copy that exists; flagged)</span></td></tr>
+      <tr><td>“No image” placeholders</td><td class="r mono">${gn.placeholders}</td><td class="r mono"><b>${go.placeholders}</b></td></tr>
+      <tr><td>Photos of a different hotel</td><td class="r mono">${gn.foreign}</td><td class="r mono"><b>${go.foreign}</b> <span class="note">(detector precision ${CE.foreign_photo_detection.precision.toFixed(2)}, recall ${CE.foreign_photo_detection.recall.toFixed(2)})</span></td></tr>
+      <tr><td>First image is the building or a room</td><td class="r mono">${pct(gn.hero_ok, 0)}</td><td class="r mono"><b>${pct(go.hero_ok, 0)}</b></td></tr>
+      <tr><td>Description advertises an amenity the hotel lacks</td><td class="r mono">${pct(CE.descriptions_with_false_claims.random_supplier, 1)}</td><td class="r mono"><b>${pct(CE.descriptions_with_false_claims.ours, 1)}</b></td></tr>
+      </tbody></table><div class="note" style="padding:8px 2px">Photos are real pixel images rendered procedurally (illustrations, not photographs) and altered per supplier: resized, re-compressed, cropped, recoloured, watermarked. The photo matcher for each city was trained on labelled image pairs from the other two cities only. Learned supplier reliability for amenity claims: ${Object.entries(CE.supplier_params.false_claim_rate).map(([k, v]) => `${k} ${pct(v, 1)} false claims`).join(", ")}.</div></div>`));
+    app.appendChild(h(`<h2 class="ev-h">Sightseeing ranking</h2>`));
+    app.appendChild(h(`<div class="kpis">
+      <div class="kpi"><div class="v">${avgCity((x) => x.ours.distinct_attractions).toFixed(1)} vs ${avgCity((x) => x.raw_price_sorted.distinct_attractions).toFixed(1)}</div><div class="l">Different attractions in the first 10 (5 exist per city)</div><div class="d">TrueShelf vs raw list sorted by price</div></div>
+      <div class="kpi"><div class="v">${avgCity((x) => x.ours.expected_failures_per_100).toFixed(2)} vs ${avgCity((x) => x.raw_price_sorted.expected_failures_per_100).toFixed(2)}</div><div class="l">Expected failed bookings per 100, first 10</div><div class="d">scored with hidden true supplier failure rates</div></div>
+      <div class="kpi"><div class="v">${pct(SR.cheapest_not_best.share, 0)}</div><div class="l">Experiences where the cheapest offer is not the best like-for-like</div><div class="d">avg gap ${inr(SR.cheapest_not_best.avg_gap_inr)} on ${SR.cheapest_not_best.experiences_with_2plus_offers} multi-supplier products</div></div>
+      <div class="kpi"><div class="v">${SR.durations_filled.correct}/${SR.durations_filled.filled}</div><div class="l">Missing durations filled correctly</div><div class="d">from other suppliers selling the identical product</div></div></div>`));
+    app.appendChild(h(`<div class="note" style="margin:-4px 2px 16px">Honest limit: in Paris, LocalLoop has only 60 past bookings, so its failure rate is shrunk to the city average and it ranks slightly too high (first-screen failures ${SR.cities.PAR.ours.expected_failures_per_100} vs ${SR.cities.PAR.merged_price_sorted.expected_failures_per_100} for a merged cheapest-first list). The ledger marks it “thin evidence”; more bookings correct it automatically.</div>`));
     app.appendChild(h(`<div class="two" style="margin-top:16px"><div class="panel" style="padding:16px"><b>What the baseline gets wrong</b><div class="note" style="margin-top:6px">${C.map((c) => `${D.cities[c]}: ${E[c].baseline.false_merges} wrong merges, ${E[c].baseline.missed_merges} missed`).join(" · ")}.<br>TrueShelf: ${C.map((c) => `${D.cities[c]}: ${E[c].auto.false_merges} wrong, ${E[c].auto.missed_merges} missed`).join(" · ")}.<br><br>The rule fails on transliteration (Qasr/Kasr, Baan/Ban), abbreviations (HTL, STES), city suffixes, and sister properties 80–250 m apart (“Saffron Creek Hotel” vs “Saffron Creek Suites”).</div></div>
       <div class="panel" style="padding:16px"><b>Honest limits</b><div class="note" style="margin-top:6px">• The data is synthetic. Its failure modes are realistic, but real feeds will be messier; Round 2 targets a pilot on a real TBO supplier sample.<br>• The room grammar was written for these suppliers' styles. Against an unseen style (French, marketing names, “Room Type C”), recall fell to 49% but wrong merges stayed at zero: unreadable rooms stay separate and are flagged for mapping. That stress test found, and we fixed, a bug that grouped partly-read names.<br>• Like-for-like rupee values are stated assumptions (see Assumptions), meant to be replaced by values measured from TBO's booking data.<br>• Pipeline runtime for all three cities: ${E.runtime_s.matching_all_cities}s matching, ${E.runtime_s.total}s end to end on one CPU.</div></div></div>`));
   }
