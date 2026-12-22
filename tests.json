@@ -1,8 +1,8 @@
 {
-"total": 36,
-"passed": 36,
-"time": 65.7,
-"timestamp": "2026-11-01T18:56:02.600119+00:00",
+"total": 64,
+"passed": 64,
+"time": 309.9,
+"timestamp": "2026-12-22T04:14:25.784970+00:00",
 "tests": [
 {
 "file": "test_api",
@@ -13,31 +13,31 @@
 {
 "file": "test_api",
 "name": "test_search_returns_ranked_hotels",
-"time": 21.719,
+"time": 55.176,
 "ok": true
 },
 {
 "file": "test_api",
 "name": "test_match_endpoint_merges_obvious_pair_and_separates_sisters",
-"time": 0.027,
+"time": 0.029,
 "ok": true
 },
 {
 "file": "test_api",
 "name": "test_input_validation",
-"time": 0.002,
-"ok": true
-},
-{
-"file": "test_api",
-"name": "test_l4l_endpoint",
 "time": 0.003,
 "ok": true
 },
 {
 "file": "test_api",
-"name": "test_review_decision_is_logged",
+"name": "test_l4l_endpoint",
 "time": 0.006,
+"ok": true
+},
+{
+"file": "test_api",
+"name": "test_review_decision_is_logged",
+"time": 0.008,
 "ok": true
 },
 {
@@ -47,9 +47,105 @@
 "ok": true
 },
 {
+"file": "test_api",
+"name": "test_security_headers_on_ui_and_api",
+"time": 0.015,
+"ok": true
+},
+{
+"file": "test_api",
+"name": "test_ui_has_no_third_party_requests",
+"time": 0.004,
+"ok": true
+},
+{
+"file": "test_api",
+"name": "test_content_endpoint_returns_golden_record",
+"time": 0.006,
+"ok": true
+},
+{
+"file": "test_api",
+"name": "test_amenity_mapping_endpoint",
+"time": 0.006,
+"ok": true
+},
+{
+"file": "test_api",
+"name": "test_sightseeing_endpoint_is_ranked",
+"time": 0.007,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_every_supplier_vocabulary_maps_to_the_right_amenity",
+"time": 0.001,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_unknown_services_are_not_forced_into_the_taxonomy",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_room_service_is_not_mistaken_for_a_front_desk",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_truth_discovery_learns_which_supplier_makes_false_claims",
+"time": 0.621,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_copies_of_one_photo_look_alike_and_different_photos_do_not",
+"time": 0.011,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_one_supplier_never_contributes_two_copies_to_one_photo",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_best_copy_avoids_the_watermark_and_the_thumbnail",
+"time": 0.006,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_watermark_detector_fires_on_watermarked_copies_only",
+"time": 0.085,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_gallery_leads_with_the_building_then_varies_categories",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_description_cleaning_and_contradictions",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_content",
+"name": "test_running_text_does_not_trigger_code_words",
+"time": 0.0,
+"ok": true
+},
+{
 "file": "test_pipeline",
 "name": "test_held_out_matching_beats_rule_baseline[DXB]",
-"time": 14.556,
+"time": 68.622,
 "ok": true
 },
 {
@@ -85,7 +181,7 @@
 {
 "file": "test_pipeline",
 "name": "test_every_offer_has_consistent_l4l",
-"time": 0.005,
+"time": 0.007,
 "ok": true
 },
 {
@@ -97,19 +193,91 @@
 {
 "file": "test_pipeline",
 "name": "test_pipeline_is_deterministic",
-"time": 27.153,
+"time": 183.136,
+"ok": true
+},
+{
+"file": "test_pipeline",
+"name": "test_photo_dedupe_quality",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_pipeline",
+"name": "test_gallery_is_cleaner_than_raw_feeds",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_pipeline",
+"name": "test_truth_discovery_beats_naive_amenity_merges",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_pipeline",
+"name": "test_golden_record_is_more_complete_than_any_supplier",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_pipeline",
+"name": "test_content_score_used_for_ranking_is_computed_not_assumed",
+"time": 0.001,
+"ok": true
+},
+{
+"file": "test_pipeline",
+"name": "test_sightseeing_first_screen_is_diverse_and_safer",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_pipeline",
+"name": "test_sightseeing_ranking_covers_every_product",
+"time": 0.0,
 "ok": true
 },
 {
 "file": "test_pipeline",
 "name": "test_browser_engine_matches_python",
-"time": 0.356,
+"time": 0.334,
+"ok": true
+},
+{
+"file": "test_sightseeing_rank",
+"name": "test_components_sum_to_like_for_like",
+"time": 0.001,
+"ok": true
+},
+{
+"file": "test_sightseeing_rank",
+"name": "test_non_refundable_and_unreliable_cost_more",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_sightseeing_rank",
+"name": "test_cheapest_sticker_can_lose_to_a_reliable_supplier",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_sightseeing_rank",
+"name": "test_missing_duration_is_taken_from_identical_products",
+"time": 0.0,
+"ok": true
+},
+{
+"file": "test_sightseeing_rank",
+"name": "test_first_screen_is_not_one_attraction_repeated",
+"time": 0.0,
 "ok": true
 },
 {
 "file": "test_units",
 "name": "test_reference_product_has_no_adjustment",
-"time": 0.001,
+"time": 0.0,
 "ok": true
 },
 {

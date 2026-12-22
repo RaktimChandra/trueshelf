@@ -159,9 +159,201 @@
     "products": 184,
     "shelves": 92
   },
+  "content": {
+    "listings": 580,
+    "supplier_params": {
+      "sensitivity": {
+        "ATL": 0.8501,
+        "BLU": 0.6971,
+        "MER": 0.6,
+        "ORL": 0.5604,
+        "SAH": 0.9185
+      },
+      "false_claim_rate": {
+        "ATL": 0.0094,
+        "BLU": 0.03,
+        "MER": 0.0131,
+        "ORL": 0.0179,
+        "SAH": 0.0078
+      },
+      "base_rate": {
+        "room_service": 0.5217,
+        "front_desk_24h": 0.7074,
+        "wifi": 0.9728,
+        "ac": 0.9523,
+        "non_smoking": 0.7934,
+        "rooftop": 0.174,
+        "restaurant": 0.7116,
+        "bar": 0.5509,
+        "breakfast": 0.772,
+        "parking": 0.564,
+        "pool": 0.535,
+        "gym": 0.5661,
+        "spa": 0.3656,
+        "airport_shuttle": 0.3871,
+        "family_rooms": 0.514,
+        "laundry": 0.6824,
+        "business_centre": 0.3571,
+        "kids_club": 0.1125,
+        "pet_friendly": 0.1048,
+        "accessible": 0.4657,
+        "ev_charging": 0.1459,
+        "beach_access": 0.0411
+      }
+    },
+    "unmapped_terms": {
+      "Luggage storage": 176,
+      "TOUR DSK": 171,
+      "LUGG": 168,
+      "Tour desk": 158,
+      "luggage room": 157,
+      "Keep luggage": 69,
+      "Butler service": 67
+    },
+    "amenities": {
+      "truth_discovery": {
+        "precision": 0.9817,
+        "recall": 0.959,
+        "f1": 0.9702
+      },
+      "union": {
+        "precision": 0.9637,
+        "recall": 0.9584,
+        "f1": 0.961
+      },
+      "majority_vote": {
+        "precision": 0.9976,
+        "recall": 0.7057,
+        "f1": 0.8266
+      },
+      "best_single": {
+        "precision": 0.9838,
+        "recall": 0.8661,
+        "f1": 0.9212
+      }
+    },
+    "photo_dedupe": {
+      "precision": 1.0,
+      "recall": 0.9856,
+      "f1": 0.9928
+    },
+    "placeholder_detection": {
+      "precision": 0.9878,
+      "recall": 1.0,
+      "f1": 0.9939
+    },
+    "foreign_photo_detection": {
+      "precision": 0.8667,
+      "recall": 0.5821,
+      "f1": 0.6964
+    },
+    "gallery_naive": {
+      "images": 18.76,
+      "duplicates": 9.28,
+      "placeholders": 0.28,
+      "watermarked": 4.12,
+      "foreign": 0.12,
+      "hero_ok": 0.9
+    },
+    "gallery_ours": {
+      "images": 9.21,
+      "duplicates": 0.08,
+      "placeholders": 0.0,
+      "watermarked": 0.68,
+      "foreign": 0.05,
+      "hero_ok": 0.99,
+      "true_photos": 9.09,
+      "true_photos_kept": 9.08,
+      "true_photo_coverage": 0.9989
+    },
+    "descriptions_with_false_claims": {
+      "ours": 0.0172,
+      "random_supplier": 0.0636
+    },
+    "completeness": {
+      "golden_record": 0.9114,
+      "best_single_supplier": 0.8892,
+      "average_supplier": 0.7357
+    }
+  },
+  "sightseeing_ranking": {
+    "cities": {
+      "DXB": {
+        "ours": {
+          "distinct_attractions": 5,
+          "expected_failures_per_100": 2.38,
+          "non_refundable": 5,
+          "same_product_twice": 0
+        },
+        "raw_price_sorted": {
+          "distinct_attractions": 3,
+          "expected_failures_per_100": 6.15,
+          "non_refundable": 3,
+          "same_product_twice": 3
+        },
+        "merged_price_sorted": {
+          "distinct_attractions": 4,
+          "expected_failures_per_100": 7.4,
+          "non_refundable": 3,
+          "same_product_twice": 0
+        }
+      },
+      "BKK": {
+        "ours": {
+          "distinct_attractions": 5,
+          "expected_failures_per_100": 2.86,
+          "non_refundable": 2,
+          "same_product_twice": 0
+        },
+        "raw_price_sorted": {
+          "distinct_attractions": 3,
+          "expected_failures_per_100": 3.81,
+          "non_refundable": 4,
+          "same_product_twice": 3
+        },
+        "merged_price_sorted": {
+          "distinct_attractions": 3,
+          "expected_failures_per_100": 3.9,
+          "non_refundable": 3,
+          "same_product_twice": 0
+        }
+      },
+      "PAR": {
+        "ours": {
+          "distinct_attractions": 5,
+          "expected_failures_per_100": 2.02,
+          "non_refundable": 2,
+          "same_product_twice": 0
+        },
+        "raw_price_sorted": {
+          "distinct_attractions": 2,
+          "expected_failures_per_100": 2.29,
+          "non_refundable": 4,
+          "same_product_twice": 4
+        },
+        "merged_price_sorted": {
+          "distinct_attractions": 4,
+          "expected_failures_per_100": 1.74,
+          "non_refundable": 3,
+          "same_product_twice": 0
+        }
+      }
+    },
+    "cheapest_not_best": {
+      "experiences_with_2plus_offers": 68,
+      "count": 7,
+      "share": 0.1029,
+      "avg_gap_inr": 102
+    },
+    "durations_filled": {
+      "filled": 50,
+      "correct": 50
+    }
+  },
   "runtime_s": {
-    "matching_all_cities": 11.18,
-    "total": 13.74
+    "matching_all_cities": 13.08,
+    "content_enrichment": 37.53,
+    "total": 53.15
   },
   "world": {
     "hotels": 580,

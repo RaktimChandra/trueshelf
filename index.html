@@ -88,23 +88,24 @@ footer b{color:#fff}
   <div class="top-qr"><img src="qr.svg" alt="QR code linking to this page"><small>this page</small></div>
   <div class="kicker">TBO VoyageHack 4.0 · Multi-Supplier Optimization · team vortexxx</div>
   <h1>TrueShelf: the proof</h1>
-  <p class="lede">Most idea decks ask you to trust a slide. This page lets you check ours. Every number comes from code you can read here, and the key result re-runs inside your own browser.</p>
+  <p class="lede">Most decks ask you to trust a slide. This page lets you check ours. Every number comes from code you can read here, and the key result re-runs inside your own browser. Round 2 adds content &amp; image enrichment and sightseeing ranking, so every requirement in the brief is now built and measured.</p>
   <div class="cta">
     <a class="btn pri" href="#verify">Re-run our evaluation in your browser</a>
-    <a class="btn sec" href="app.html">Open the live prototype</a>
-    <a class="btn sec" href="#video">Watch the 5-min walkthrough</a>
+    <a class="btn sec" href="app/">Open the live prototype</a>
+    <a class="btn sec" href="#video">Watch the explainer video</a>
+    <a class="btn sec" href="TrueShelf_vortexxx_VoyageHack4_Round2.pdf">Round 2 deck (PDF)</a>
     <a class="btn sec" href="#code">Read the code</a>
     <a class="btn sec" href="https://github.com/RaktimChandra/trueshelf">GitHub repo &amp; roadmap</a>
   </div>
   <div class="stats">
     <div><b>0.996 <span style="font-size:15px;color:#a9b3ba">vs 0.795</span></b><span>hotel-matching F1, held-out, vs the usual name + distance rule</span></div>
-    <div><b>36 / 36</b><span>automated tests pass, including browser ↔ engine parity</span></div>
-    <div><b>39 of 102,100</b><span>candidate pairs needed a person (0.04%)</span></div>
-    <div><b>0</b><span>wrong room merges on a supplier style the system had never seen</span></div>
+    <div><b id="heroTests">64 / 64</b><span>automated tests pass, including browser ↔ engine parity</span></div>
+    <div><b>0.993</b><span>photo de-duplication F1 across suppliers, from pixels, held-out city</span></div>
+    <div><b>5.0 <span style="font-size:15px;color:#a9b3ba">vs 2.7</span></b><span>attractions on the first sightseeing screen, vs a raw price-sorted list</span></div>
   </div>
 </div></header>
 <nav class="toc"><div class="wrap">
-  <a href="#verify">Verify it yourself</a><a href="#video">Walkthrough</a><a href="#deck">Deck</a><a href="#tests">Tests</a><a href="#eval">Evaluation</a><a href="#bugs">Bugs our tests caught</a><a href="#repro">Reproduce</a><a href="#code">Code</a><a href="#limits">Honest limits</a>
+  <a href="#verify">Verify it yourself</a><a href="#round2">New in Round 2</a><a href="#video">Video</a><a href="#deck">Deck</a><a href="#tests">Tests</a><a href="#eval">Evaluation</a><a href="#bugs">Bugs our tests caught</a><a href="#repro">Reproduce</a><a href="#code">Code</a><a href="#limits">Honest limits</a>
 </div></nav>
 
 <main class="wrap">
@@ -134,16 +135,31 @@ footer b{color:#fff}
   <p class="note" style="margin-top:12px">Why this is faithful: the browser can't run RapidFuzz's compiled C++ core, so it uses RapidFuzz's own pure-Python implementation. We checked that the two produce <b>identical features on all 21,851 Paris pairs (max difference 0.0)</b>, and that scikit-learn 1.8 (the browser's version) reproduces our Paris F1 exactly. If your browser blocks the download, the same result comes from <code>python scripts/build_data.py</code> (see Reproduce).</p>
 </section>
 
+<section id="round2">
+  <h2>New in Round 2</h2>
+  <p class="sub">The two parts of the brief that Round 1 left open, now built and measured on the same held-out discipline. Open any hotel in the <a href="app/">prototype</a> → “Content &amp; photos”, or the Sightseeing tab.</p>
+  <div class="grid2">
+    <div class="card"><b style="font-size:17px">Content &amp; image enrichment: one golden record per hotel</b>
+      <img src="r2-content.png" alt="Golden gallery built from three suppliers' photos" style="margin:10px 0;border-radius:8px;border:1px solid var(--line)">
+      <table class="cmp"><thead><tr><th>Per hotel (580 hotels)</th><th class="r">Every feed shown</th><th class="r">TrueShelf</th></tr></thead><tbody id="r2c"></tbody></table>
+      <p class="note" style="margin-top:8px">Photos are real pixels (procedurally drawn scenes) that each supplier resizes, re-compresses, crops, recolours or watermarks. A photo matcher trained on the other cities groups copies; the best copy wins on resolution, agreement and a watermark check. Amenities are decided by truth discovery (Dawid-Skene EM), which learns each supplier's false-claim rate without labels.</p></div>
+    <div class="card"><b style="font-size:17px">Sightseeing ranking: the first screen an agent sees</b>
+      <img src="r2-ss.png" alt="Ranked sightseeing for Dubai" style="margin:10px 0;border-radius:8px;border:1px solid var(--line)">
+      <table class="cmp"><thead><tr><th>First 10, per city</th><th class="r">Raw list, cheapest first</th><th class="r">TrueShelf</th></tr></thead><tbody id="r2s"></tbody></table>
+      <p class="note" style="margin-top:8px">Each offer gets a like-for-like cost (price − inclusions + non-refundable risk + supplier-failure risk from a sightseeing reliability ledger); the city is ranked on value, demand, margin and trust, with a diversity rule. Honest limit: in Paris one supplier has only 60 past bookings, so its estimate sits near the city average and it ranks slightly too high.</p></div>
+  </div>
+</section>
+
 <section id="video">
-  <h2>Five-minute walkthrough</h2>
-  <p class="sub">The prototype, screen by screen, with narration. Every screen shown is live in the prototype.</p>
-  <video controls preload="metadata" src="video.mp4" poster="slide-1.png"></video>
+  <h2>Explainer video</h2>
+  <p class="sub">The prototype, screen by screen, with narration (synthetic voice). Every screen shown is live in the prototype.</p>
+  <video controls preload="metadata" src="video.mp4" poster="slide-01.png"></video>
 </section>
 
 <section id="deck">
-  <h2>Round 1 deck</h2>
-  <p class="sub">Cover, two content slides (problem, solution and innovation; impact, feasibility and adoption risk), and close.</p>
-  <div class="slides"><img src="slide-1.png" alt="Slide 1"><img src="slide-2.png" alt="Slide 2"><img src="slide-3.png" alt="Slide 3"><img src="slide-4.png" alt="Slide 4"></div>
+  <h2>Round 2 deck</h2>
+  <p class="sub">Ten slides: problem, solution, hotels, content &amp; images, true price, sightseeing, ranking, proof, and brief coverage with a pilot plan. <a href="TrueShelf_vortexxx_VoyageHack4_Round2.pdf">Download the PDF</a>.</p>
+  <div class="slides"><img src="slide-01.png" alt="Slide 1" loading="lazy"><img src="slide-02.png" alt="Slide 2" loading="lazy"><img src="slide-03.png" alt="Slide 3" loading="lazy"><img src="slide-04.png" alt="Slide 4" loading="lazy"><img src="slide-05.png" alt="Slide 5" loading="lazy"><img src="slide-06.png" alt="Slide 6" loading="lazy"><img src="slide-07.png" alt="Slide 7" loading="lazy"><img src="slide-08.png" alt="Slide 8" loading="lazy"><img src="slide-09.png" alt="Slide 9" loading="lazy"><img src="slide-10.png" alt="Slide 10" loading="lazy"></div>
 </section>
 
 <section id="tests">
@@ -179,10 +195,10 @@ footer b{color:#fff}
   <h2>Reproduce everything</h2>
   <p class="sub">Seeds are fixed (world 7, feeds 11, offers 23–25, bookings 31, sightseeing 41), the configuration is versioned (<span class="mono">2026.11-r1</span>), and results are identical across runs.</p>
   <pre>pip install -r requirements.txt
-python scripts/build_data.py     # engine → web/data.js, prints every number on this page (~15 s)
-python -m pytest -q              # 36 tests (~1 min)
+python scripts/build_data.py     # engine → web/data.js + gallery.js, prints every number on this page (~1 min)
+python -m pytest -q              # 64 tests (~4 min)
 python scripts/stress_test.py    # unseen supplier style + throughput
-uvicorn trueshelf.api:app        # REST API: /api/search, /api/match, /api/l4l, /api/review …</pre>
+uvicorn trueshelf.api:app        # REST API: /api/search, /api/shelf/{id}/content, /api/sightseeing, /api/match, /api/l4l, /api/review …</pre>
   <p class="note" style="margin-top:10px">Source bundle served on this page: SHA-256 <span class="mono" id="sha" style="overflow-wrap:anywhere;word-break:break-all">computing…</span></p>
 </section>
 
@@ -196,7 +212,7 @@ uvicorn trueshelf.api:app        # REST API: /api/search, /api/match, /api/l4l, 
   <h2>Honest limits</h2>
   <div class="grid2">
     <div class="card"><b>What is real</b><p class="note">The engine, the held-out evaluation protocol, the tests, the failure modes we generate (transliteration, abbreviations, typos, swapped coordinates, sister properties 80–250 m apart, rate-plan words inside room names), and every number on this page.</p></div>
-    <div class="card"><b>What is not yet</b><p class="note">Full list: <a href="https://github.com/RaktimChandra/trueshelf/blob/main/ROADMAP.md">ROADMAP.md</a>. All hotels, suppliers and bookings are synthetic, because teams don't get TBO feeds. Real feeds will be messier. Rupee values in like-for-like pricing are stated assumptions. Ranking impact on conversion is untested. Round 2 starts with a shadow-mode pilot on one city's real feed.</p></div>
+    <div class="card"><b>What is not yet</b><p class="note">Full list: <a href="https://github.com/RaktimChandra/trueshelf/blob/main/ROADMAP.md">ROADMAP.md</a>. All hotels, suppliers and bookings are synthetic, because teams don't get TBO feeds. Real feeds will be messier. Rupee values in like-for-like pricing are stated assumptions. Ranking impact on conversion is untested: it needs a live A/B test. Our proposed next step is an 8-week pilot: shadow mode on one city's real feed, calibration on TBO's booking data, then an A/B test on 10% of searches.</p></div>
   </div>
 </section>
 </main>
@@ -295,10 +311,16 @@ $("#matchBtn").onclick=async()=>{
 fetch("tests.json").then(r=>r.json()).then(T=>{
   $("#testSub").innerHTML=`<b>${T.passed} of ${T.total}</b> passed in ${T.time} s on ${T.timestamp.replace("T"," ").slice(0,16)} UTC. Unit tests cover the deterministic layers; pipeline tests enforce the held-out quality bars; API tests cover the REST service and input validation.`;
   const groups={};T.tests.forEach(t=>(groups[t.file]=groups[t.file]||[]).push(t));
-  const title={test_units:"Unit (19)",test_pipeline:"Pipeline & parity",test_api:"API"};
+  const title={test_units:"Unit: matching, rooms, like-for-like",test_content:"Unit: content & images",test_sightseeing_rank:"Unit: sightseeing ranking",test_pipeline:"Pipeline, quality bars & parity",test_api:"API"};
+  $("#heroTests").textContent=`${T.passed} / ${T.total}`;
   $("#testGroups").innerHTML=Object.entries(groups).map(([f,ts])=>`<div class="card" style="padding:14px"><b>${title[f]||f}</b><table style="margin-top:6px;font-size:12.5px">${ts.map(t=>`<tr><td>${t.ok?"✅":"❌"} ${esc(t.name.replace(/^test_/,"").replace(/_/g," "))}</td><td class="r mono">${t.time<0.01?"<0.01":t.time.toFixed(2)}s</td></tr>`).join("")}</table></div>`).join("");
 });
 fetch("evidence.json").then(r=>r.json()).then(E=>{
+  const CE=E.content,gn=CE.gallery_naive,go=CE.gallery_ours,pc=(v)=>(100*v).toFixed(1)+"%";
+  const r2c=[["Images",gn.images,go.images],["Duplicate copies of one photo",gn.duplicates,go.duplicates],["Watermarked",gn.watermarked,go.watermarked+" (only copy; flagged)"],["“No image” tiles",gn.placeholders,go.placeholders],["Photos of another hotel",gn.foreign,go.foreign],["First image is building or room",pc(gn.hero_ok),pc(go.hero_ok)],["Description claims a missing amenity",pc(CE.descriptions_with_false_claims.random_supplier),pc(CE.descriptions_with_false_claims.ours)],["Content completeness",pc(CE.completeness.average_supplier),pc(CE.completeness.golden_record)],["Photo de-dup F1 (held-out)","—",CE.photo_dedupe.f1.toFixed(3)],["Amenity F1 (union of feeds → truth discovery)",CE.amenities.union.f1.toFixed(3),CE.amenities.truth_discovery.f1.toFixed(3)]];
+  $("#r2c").innerHTML=r2c.map(([k,a,b])=>`<tr><td>${k}</td><td class="r">${a}</td><td class="r"><b>${b}</b></td></tr>`).join("");
+  const SR=E.sightseeing_ranking.cities;
+  $("#r2s").innerHTML=Object.entries(SR).map(([c,v])=>`<tr><td>${{DXB:"Dubai",BKK:"Bangkok",PAR:"Paris"}[c]}: attractions · same product twice · failures/100</td><td class="r">${v.raw_price_sorted.distinct_attractions} · ${v.raw_price_sorted.same_product_twice} · ${v.raw_price_sorted.expected_failures_per_100}</td><td class="r"><b>${v.ours.distinct_attractions} · ${v.ours.same_product_twice} · ${v.ours.expected_failures_per_100}</b></td></tr>`).join("");
   const N={DXB:"Dubai",BKK:"Bangkok",PAR:"Paris"};
   $("#evalBody").innerHTML=["DXB","BKK","PAR"].map(c=>{const e=E[c];return `<tr><td>${N[c]}</td><td class="r mono">${e.listings.raw_records}</td><td class="r mono">${e.listings.true_hotels}</td><td class="r mono"><b>${e.auto.f1.toFixed(4)}</b></td><td class="r mono">${e.auto.precision.toFixed(4)}</td><td class="r mono">${e.auto.false_merges}</td><td class="r mono">${e.baseline.f1.toFixed(4)}</td><td class="r mono">${e.baseline.false_merges}</td><td class="r mono">${e.review_pairs}</td></tr>`;}).join("");
 });
