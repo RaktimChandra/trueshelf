@@ -1,36 +1,42 @@
 # TrueShelf: honest status (VoyageHack 4.0, team vortexxx)
 
-## Done
-| Item | State | Evidence |
-|---|---|---|
-| Track choice + research | Done | Multi-Supplier Optimization; TBO hotels ≈ 87% of gross profit; most public VoyageHack repos are chatbot copilots |
-| Engine (matching, rooms, like-for-like price, ShelfRank, sightseeing, reliability) | Done, works | `trueshelf/` |
-| Held-out evaluation | Done | Hotel matching F1 0.996 vs 0.795 rule baseline; rooms 0.996; sightseeing 0.996 |
-| Tests | 36/36 pass | Includes determinism and browser ↔ engine parity |
-| Prototype UI (6 screens) + REST API | Done | `web/`, `trueshelf/api.py` |
-| Round 1 deck (cover + 2 content + close), PPTX + PDF | Done, with QR on cover and close | `TrueShelf_vortexxx_VoyageHack4.pptx` |
-| Narrated video (5:36) with QR end card | Done, synthetic voice | `TrueShelf_narrated_video.mp4` |
-| Proof page: re-runs our Paris evaluation in the viewer's browser | Live on GitHub Pages; all QR codes point here | https://raktimchandra.github.io/trueshelf/ |
-| Public GitHub repo with CI (tests run on every push) and an honest roadmap | Done | https://github.com/RaktimChandra/trueshelf · [ROADMAP.md](../ROADMAP.md) |
+Updated for the **Round 2 prototype submission** (deadline 24 Dec 2026, 11:59 PM IST).
 
-## Left, in priority order
-1. **Scan the QR from your phone** (deck cover, closing slide, or the video end card) and confirm https://raktimchandra.github.io/trueshelf/ opens.
-2. **Run "Run everything" once yourself (5 min, you).** In-browser Python could not be tested from my workspace, which has no internet. The Python side was simulated exactly, the page handles failure gracefully, and the command-line fallback is printed. But open the page on a laptop, press the button, and confirm the "Your browser vs our report" table shows "match". If it fails, tell me the console text.
-3. **Decide on the voice (you).** The narration is synthetic. Either keep it (and say so if asked), record your own voice over `TrueShelf_demo_walkthrough.mp4` using `VIDEO_SCRIPT.md`, or allow huggingface.co and send a 30–60 s sample for a clone.
-4. ~~Push the code to GitHub~~ Done. Each teammate should clone it and make their own commits to the part they own.
-6. **Submit on Unstop before 20 Nov, 11:59 PM:** the PDF/PPT plus the video.
+## Timeline
+| Date | Event |
+|---|---|
+| 1–2 Nov 2026 | Engine, prototype, Round 1 deck and video built; repo public |
+| 6 Nov | Round 1 (idea) submitted on Unstop |
+| 3 Dec | Round 1 results: shortlisted for Round 2 |
+| 4 Dec | Mentor briefing (Multi Supplier Optimization) |
+| 22 Dec | Round 2 work: content & image enrichment, sightseeing ranking, phone layout, 10-slide deck, explainer video, docs, v2.0 |
+| 8 Jan 2027 | Grand finale |
+
+## Done
+| Item | State | Where |
+|---|---|---|
+| All eight requirements in the brief | Built and measured on held-out synthetic data | [README](../README.md), [TECHNICAL_REPORT](TECHNICAL_REPORT.md) |
+| Tests | 64/64 pass locally and in CI | `tests/` |
+| Prototype (6 screens, works on phones) + REST API (13 endpoints) | Done | `web/`, `trueshelf/api.py`, live at https://raktimchandra.github.io/trueshelf/app/ |
+| Round 2 deck (10 slides, PPTX + PDF) | Done | `submission/` |
+| Explainer video (~6 min, synthetic voice, captions) | Done | proof page and Unstop upload |
+| Proof page (re-runs Paris evaluation in the browser) | Updated for Round 2 | https://raktimchandra.github.io/trueshelf/ |
+
+## Left for the finale (8 Jan)
+1. Each teammate rebuilds and can explain their part (table below).
+2. Rehearse a 5-minute live demo from the prototype; keep the video as backup.
+3. Prepare answers to the questions below.
 
 ## Weak spots a judge may hit (prepare answers)
-- **"It's synthetic data."** Yes. No TBO feeds are given to teams. The generator reproduces documented failure modes, the evaluation is held-out by city, and Round 2 starts with a shadow pilot on one real feed.
-- **"Isn't hotel mapping solved by GIATA/Vervotech?"** Hotel *identity* is. Offer-level like-for-like comparison and ranking from TBO's own booking outcomes is not. That's our layer, and it can sit on top of a bought mapping table.
-- **"Where's the conversion uplift?"** Not measured. It needs real traffic and an A/B test. We don't claim it.
-- **"Are the like-for-like rupee values right?"** They're stated, editable assumptions, to be replaced by values measured from TBO's data.
+- **"It's synthetic data."** Yes; no TBO feeds are given to teams. The generator reproduces documented failure modes, every number is held-out by city, and the first proposed step is a shadow pilot on one real feed.
+- **"Your photos are drawings."** The photo pipeline works on real pixels (resize, re-compression, crops, colour shifts, watermarks), but the scenes are procedurally drawn. Real photos need a re-check; if hashes are not enough, a small image-embedding model slots into the same matcher.
+- **"Isn't hotel mapping solved by GIATA/Vervotech?"** Hotel identity is. Offer-level like-for-like comparison, golden content from TBO's own suppliers and ranking from TBO's booking outcomes are not. TrueShelf can sit on top of a bought mapping table.
+- **"Where's the conversion uplift?"** Not measured; it needs real traffic. The deck proposes an A/B test on 10% of searches.
+- **"Paris sightseeing ranking looks worse than a cheapest-first list on failures."** One supplier has only 60 past bookings, so its failure estimate is pulled to the city average. That is the designed behaviour (no supplier is punished on thin evidence); more bookings correct it. A stronger prior for new suppliers is on the roadmap.
 
-## Team ownership (so each person can answer alone in the finale)
+## Team ownership
 | Person | Owns | Must be able to explain |
 |---|---|---|
-| Raktim | Overall, ShelfRank, like-for-like, demo | Why like-for-like is a comparison price; the score formula; the Platinum cap |
-| Nipun | Hotel matching (`normalize.py`, `hotel_match.py`) | Blocking, the 23 signals, calibration, why there are two thresholds, the one-supplier-one-building rule |
-| Pronov | Rooms, sightseeing, evaluation, tests | Room grammar and fail-safe isolation, experience atoms, leave-one-city-out, the 3 bugs the tests caught |
-
-Suggested split for this is only a starting point; swap as you prefer, but each person should rebuild their part locally once.
+| Raktim | Overall, ShelfRank, like-for-like, sightseeing ranking, demo | Score formula, like-for-like as a comparison price, Platinum cap, sightseeing first-screen metrics |
+| Nipun | Hotel matching, content & images | Blocking, 23 signals, calibration, photo matcher and its leave-one-city-out training, truth discovery |
+| Pronov | Rooms, sightseeing matching, evaluation, tests | Room grammar and fail-safe isolation, experience atoms, leave-one-city-out, the bugs the tests caught |

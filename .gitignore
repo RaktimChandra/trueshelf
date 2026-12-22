@@ -4,3 +4,4 @@ __pycache__/
 data/review_decisions.jsonl
 *.mp4
 .venv/
+site/
