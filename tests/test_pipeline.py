@@ -52,10 +52,67 @@ def test_platinum_lift_is_bounded(out):
         assert all(s["platinum_lift"] <= cap for s in out["search"][c]["shelves"])
 
 
-def test_pipeline_is_deterministic():
-    a, b = run(), run()
+def test_pipeline_is_deterministic(out):
+    b = run()
     for c in ("DXB", "BKK", "PAR"):
-        assert [s["id"] for s in a["search"][c]["shelves"]] == [s["id"] for s in b["search"][c]["shelves"]]
+        assert [s["id"] for s in out["search"][c]["shelves"]] == [s["id"] for s in b["search"][c]["shelves"]]
+        assert [[p["ref"] for p in s["content"]["photos"]] for s in out["search"][c]["shelves"]] == \
+               [[p["ref"] for p in s["content"]["photos"]] for s in b["search"][c]["shelves"]]
+        assert [e["best"]["product_id"] for e in out["sightseeing"]["ranked"][c]] == [e["best"]["product_id"] for e in b["sightseeing"]["ranked"][c]]
+    assert out["evidence"]["content"] == b["evidence"]["content"]
+
+
+# ------------------------------------------------------------- content & images (quality bars, held-out)
+def test_photo_dedupe_quality(out):
+    e = out["evidence"]["content"]["photo_dedupe"]
+    assert e["precision"] >= 0.99 and e["recall"] >= 0.97
+
+
+def test_gallery_is_cleaner_than_raw_feeds(out):
+    n, o = out["evidence"]["content"]["gallery_naive"], out["evidence"]["content"]["gallery_ours"]
+    assert o["duplicates"] < 0.1 * n["duplicates"]
+    assert o["placeholders"] == 0
+    assert o["watermarked"] < 0.25 * n["watermarked"]
+    assert o["foreign"] < n["foreign"]
+    assert o["true_photo_coverage"] >= 0.99
+    assert o["hero_ok"] >= 0.97
+
+
+def test_truth_discovery_beats_naive_amenity_merges(out):
+    a = out["evidence"]["content"]["amenities"]
+    assert a["truth_discovery"]["f1"] > a["union"]["f1"] > a["best_single"]["f1"]
+    assert a["truth_discovery"]["precision"] > a["union"]["precision"]
+
+
+def test_golden_record_is_more_complete_than_any_supplier(out):
+    c = out["evidence"]["content"]["completeness"]
+    assert c["golden_record"] >= c["best_single_supplier"] > c["average_supplier"]
+    d = out["evidence"]["content"]["descriptions_with_false_claims"]
+    assert d["ours"] < 0.5 * d["random_supplier"]
+
+
+def test_content_score_used_for_ranking_is_computed_not_assumed(out):
+    for c in ("DXB", "BKK", "PAR"):
+        for s in out["search"][c]["shelves"]:
+            assert s["content_score"] == s["content"]["completeness"]
+
+
+# ------------------------------------------------------------- sightseeing ranking
+def test_sightseeing_first_screen_is_diverse_and_safer(out):
+    for c, e in out["evidence"]["sightseeing_ranking"]["cities"].items():
+        assert e["ours"]["distinct_attractions"] >= e["raw_price_sorted"]["distinct_attractions"], c
+        assert e["ours"]["same_product_twice"] == 0
+    for c in ("DXB", "BKK"):  # Paris: thin evidence for LocalLoop is a documented limit
+        e = out["evidence"]["sightseeing_ranking"]["cities"][c]
+        assert e["ours"]["expected_failures_per_100"] < e["raw_price_sorted"]["expected_failures_per_100"]
+
+
+def test_sightseeing_ranking_covers_every_product(out):
+    for c in ("DXB", "BKK", "PAR"):
+        ranked = out["sightseeing"]["ranked"][c]
+        assert [e["rank"] for e in ranked] == list(range(1, len(ranked) + 1))
+    d = out["evidence"]["sightseeing_ranking"]["durations_filled"]
+    assert d["filled"] > 0 and d["correct"] == d["filled"]
 
 
 def test_browser_engine_matches_python(out, tmp_path):

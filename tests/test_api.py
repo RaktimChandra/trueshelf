@@ -63,3 +63,22 @@ def test_security_headers_on_ui_and_api():
 def test_ui_has_no_third_party_requests():
     html = client.get("/").text
     assert "fonts.googleapis.com" not in html and "fonts.css" in html
+
+
+def test_content_endpoint_returns_golden_record():
+    top = client.get("/api/search?city=DXB&limit=1").json()["results"][0]
+    c = client.get(f"/api/shelf/{top['id']}/content").json()
+    assert c["photos"] and c["amenities"] and c["description"]["text"]
+    assert all(a["src"] for a in c["amenities"])
+
+
+def test_amenity_mapping_endpoint():
+    r = client.post("/api/amenities/map", json={"terms": ["Complimentary Wi-Fi", "PRK", "Luggage storage"]}).json()["results"]
+    assert [x["amenity"] for x in r] == ["wifi", "parking", None]
+    assert client.post("/api/amenities/map", json={"terms": []}).status_code == 422
+
+
+def test_sightseeing_endpoint_is_ranked():
+    r = client.get("/api/sightseeing?city=PAR&limit=5").json()
+    assert [e["rank"] for e in r["results"]] == [1, 2, 3, 4, 5]
+    assert client.get("/api/sightseeing?city=XXX").status_code == 404

@@ -180,6 +180,39 @@ def review_decide(pair: str, body: DecisionIn):
     return {"logged": True, **rec}
 
 
+@app.get("/api/shelf/{shelf_id}/content")
+def shelf_content(shelf_id: str):
+    """Golden content record for one hotel: amenities (with sources), photos, description, contact fields."""
+    sh = shelf(shelf_id)
+    return {"id": sh["id"], "name": sh["name"], **sh["content"]}
+
+
+class TermsIn(BaseModel):
+    terms: list[str] = Field(..., min_length=1, max_length=200)
+
+
+@app.post("/api/amenities/map")
+def amenities_map(body: TermsIn):
+    """Map supplier amenity wording to the canonical taxonomy (None = not an amenity we track)."""
+    from .content import AMENITY_LABEL, map_amenity
+    out = []
+    for t in body.terms:
+        t = t[:120]
+        k = map_amenity(t)
+        out.append({"term": t, "amenity": k, "label": AMENITY_LABEL.get(k) if k else None})
+    return {"results": out}
+
+
+@app.get("/api/sightseeing")
+def sightseeing(city: str = "DXB", limit: int = 20):
+    """Ranked sightseeing experiences for a city, best offer per experience, with like-for-like parts."""
+    if city not in CITIES:
+        raise HTTPException(404, "unknown city")
+    r = state()["out"]["sightseeing"]["ranked"][city]
+    limit = max(1, min(limit, 200))
+    return {"city": city, "experiences": len(r), "results": r[:limit]}
+
+
 @app.get("/api/reliability")
 def reliability(city: str | None = None):
     rel = state()["out"]["reliability"]
