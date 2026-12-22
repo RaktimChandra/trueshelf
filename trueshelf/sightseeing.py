@@ -88,3 +88,95 @@ def diff_chips(a: dict, b: dict) -> list[str]:
     if a["cancel_24h"] != b["cancel_24h"]:
         chips.append("Free cancellation" if b["cancel_24h"] else "Non-refundable")
     return chips
+
+
+# ---------------------------------------------------------------- ranking
+SS_OUTCOMES = ("confirm_fail", "no_show", "supplier_cancel")
+
+
+class SSRankParams:
+    """Editable assumptions for sightseeing ranking (same four ingredients as hotel ShelfRank)."""
+    p_cancel = 0.12               # share of sightseeing bookings the traveller cancels
+    failure_handling_cost = 1200  # agent time + goodwill when an experience fails (INR)
+    rebook_premium = 0.25         # last-minute replacement costs this much more
+    w_value, w_quality, w_margin, w_trust = 0.42, 0.22, 0.18, 0.18
+    same_attraction_penalty = 1.0  # diversity: a second variant of the same attraction needs to be clearly better
+    platinum_max_lift = 0
+
+
+def fill_durations(shelves: list[dict]) -> int:
+    """Suppliers that omit duration inherit it from other suppliers selling the identical product."""
+    filled = 0
+    for s in shelves:
+        known = sorted(o["duration_h"] for o in s["offers"] if o.get("duration_h") is not None)
+        for o in s["offers"]:
+            o["duration_filled"] = False
+            if o.get("duration_h") is None and known:
+                o["duration_h"] = known[len(known) // 2]
+                o["duration_filled"] = True
+                filled += 1
+    return filled
+
+
+def ss_l4l(offer: dict, inclusion_value: float, rel: dict | None, prm=SSRankParams) -> dict:
+    """Like-for-like cost of one sightseeing offer: sticker price, minus what its inclusions are worth,
+    plus the expected cost of it being non-refundable, plus the expected cost of the supplier failing."""
+    price = offer["price_inr"]
+    nonref = 0.0 if offer["atoms"]["cancel_24h"] else prm.p_cancel * price
+    p_fail = rel["p_any_failure"] if rel else 0.03
+    fail = p_fail * (prm.failure_handling_cost + prm.rebook_premium * price)
+    parts = {"price": price, "inclusions": -inclusion_value, "nonref_risk": round(nonref), "failure_risk": round(fail)}
+    return {"parts": parts, "l4l": round(price - inclusion_value + nonref + fail), "p_fail": round(p_fail, 4)}
+
+
+def rank_city(shelves: list[dict], rel: dict, popularity: dict, commission: dict, prm=SSRankParams) -> list[dict]:
+    """One ranked list of distinct experiences for a city, best offer chosen per experience."""
+    if not shelves:
+        return []
+    entries = []
+    for s in shelves:
+        offs = []
+        for o in s["offers"]:
+            c = ss_l4l(o, s["inclusion_value"], rel.get(f"{o['supplier']}|{s['city']}"), prm)
+            offs.append({**o, "l4l": c})
+        offs.sort(key=lambda x: (x["l4l"]["l4l"], x["price_inr"]))
+        cheapest = min(offs, key=lambda x: (x["price_inr"], x["l4l"]["l4l"]))
+        best = offs[0]
+        entries.append({"key": s["key"], "attraction": s["attraction"], "city": s["city"], "atoms": s["atoms"], "offers": offs,
+                        "best": best, "cheapest": cheapest, "inclusion_value": s["inclusion_value"]})
+    # value: like-for-like cost relative to the attraction's typical cost (so a cheap frame ticket does not
+    # beat a fairly priced Burj Khalifa ticket just by being cheap)
+    by_attr = defaultdict(list)
+    for e in entries:
+        by_attr[e["attraction"]].append(e["best"]["l4l"]["l4l"])
+    ratio = []
+    for e in entries:
+        vals = sorted(by_attr[e["attraction"]])
+        med = vals[len(vals) // 2]
+        ratio.append(e["best"]["l4l"]["l4l"] / max(1, med))
+    order = sorted(range(len(entries)), key=lambda i: ratio[i])
+    value = [0.0] * len(entries)
+    for r, i in enumerate(order):
+        value[i] = 1 - r / max(1, len(entries) - 1)
+    gp = [e["best"]["price_inr"] * commission.get(e["best"]["supplier"], 0.12) * (1 - e["best"]["l4l"]["p_fail"]) for e in entries]
+    gmax = max(gp) or 1
+    pmax = max(popularity.values()) or 1
+    for i, e in enumerate(entries):
+        info = 1.0 if e["best"].get("duration_h") is not None else 0.6
+        quality = 0.8 * popularity.get(e["attraction"], 0) / pmax + 0.2 * info
+        trust = 1 - min(1.0, e["best"]["l4l"]["p_fail"] / 0.12)
+        parts = {"value": prm.w_value * value[i], "quality": prm.w_quality * quality, "margin": prm.w_margin * gp[i] / gmax,
+                 "trust": prm.w_trust * trust}
+        e["score_parts"] = {k: round(v, 4) for k, v in parts.items()}
+        e["score"] = round(sum(parts.values()), 4)
+    pool = sorted(entries, key=lambda e: -e["score"])
+    chosen = []
+    while pool:
+        def adj(e):
+            same = sum(1 for c in chosen if c["attraction"] == e["attraction"])
+            return e["score"] - prm.same_attraction_penalty * 0.1 * same
+        k = max(range(len(pool)), key=lambda i: (adj(pool[i]), -i))
+        chosen.append(pool.pop(k))
+    for i, e in enumerate(chosen):
+        e["rank"] = i + 1
+    return chosen

@@ -33,6 +33,35 @@ MEAL = {"none": 0, "snacks": 1, "lunch": 2, "dinner": 3}
 GUIDE = {"none": 0, "audio": 1, "live": 2}
 
 SS_SUPPLIERS = {"ATX": "Atlas Experiences", "TGR": "TourGrid", "LLP": "LocalLoop"}
+SS_COMMISSION = {"ATX": 0.12, "TGR": 0.15, "LLP": 0.18}  # what TBO earns on the sell price
+
+# Hidden fulfilment behaviour per supplier x city: (p_confirm_fail, p_no_show_on_the_day, p_supplier_cancel, bookings in log)
+SS_TRUE_RELIABILITY = {
+    ("ATX", "DXB"): (0.006, 0.004, 0.003, 2200), ("ATX", "BKK"): (0.008, 0.006, 0.004, 1500), ("ATX", "PAR"): (0.005, 0.003, 0.002, 1900),
+    ("TGR", "DXB"): (0.015, 0.012, 0.008, 1300), ("TGR", "BKK"): (0.012, 0.010, 0.006, 1100), ("TGR", "PAR"): (0.020, 0.008, 0.010, 900),
+    ("LLP", "DXB"): (0.030, 0.055, 0.015, 800), ("LLP", "BKK"): (0.025, 0.040, 0.012, 1200), ("LLP", "PAR"): (0.018, 0.020, 0.010, 60),
+}
+# share of past sightseeing bookings per attraction (demand signal TBO already has)
+POPULARITY = {"dxb-burj": 0.30, "dxb-safari": 0.32, "dxb-frame": 0.10, "dxb-dhow": 0.16, "dxb-motf": 0.12,
+              "bkk-palace": 0.30, "bkk-cruise": 0.22, "bkk-float": 0.18, "bkk-ayut": 0.16, "bkk-sky": 0.14,
+              "par-eiffel": 0.31, "par-louvre": 0.26, "par-seine": 0.18, "par-versailles": 0.15, "par-montmartre": 0.10}
+
+
+def generate_ss_booking_log(seed: int = 61):
+    rng = random.Random(seed)
+    rows = []
+    for (sup, city), (cf, ns, sc, n) in SS_TRUE_RELIABILITY.items():
+        for _ in range(n):
+            u = rng.random()
+            outcome = "ok"
+            if u < cf:
+                outcome = "confirm_fail"
+            elif u < cf + ns:
+                outcome = "no_show"
+            elif u < cf + ns + sc:
+                outcome = "supplier_cancel"
+            rows.append({"supplier": sup, "city": city, "outcome": outcome})
+    return rows
 
 
 def _variants(attr_id: str, rng: random.Random) -> list[dict]:
@@ -112,6 +141,6 @@ def generate_sightseeing(seed: int = 41):
                         "cancellation": ("Free cancellation up to 24h" if v["cancel_24h"] else "Non-refundable") if sup != "TGR" else
                                         ("24h" if v["cancel_24h"] else "NR"),
                         "price_inr": round(price / 10) * 10,
-                        "true_attraction": attr_id, "true_variant": v["variant_id"],
+                        "true_attraction": attr_id, "true_variant": v["variant_id"], "true_duration_h": v["duration_h"],
                     })
     return products
